@@ -80,7 +80,7 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
   <div id="adminArticleList" style="display:grid;gap:10px;margin-top:12px"><p style="color:#63777d">Sign in to load your articles.</p></div>
  </div>
  <div class="info-card" style="margin-bottom:16px">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">🗂️ Article history & data backup</h3><p style="margin:5px 0 0;color:#63777d">View recorded previous versions and download a private JSON backup of your content.</p></div><button class="navbtn" type="button" onclick="downloadContentBackup()">⬇ Download content backup</button></div>
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h3 style="margin:0">🗂️ Article history & data backup</h3><p style="margin:5px 0 0;color:#63777d">Compare stored versions, restore an earlier row safely as a draft, and download a private JSON backup.</p></div><button class="navbtn" type="button" onclick="downloadContentBackup()">⬇ Download content backup</button></div>
   <p id="backupMessage" role="status" style="margin:9px 0 0;color:#63777d">Version history becomes available after the database migration is applied.</p>
   <div id="articleHistoryPanel" style="display:none;margin-top:12px;border-top:1px solid #e0eaea;padding-top:12px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h4 style="margin:0">Article version history</h4><button class="navbtn" type="button" onclick="closeArticleHistory()">Close</button></div><div id="articleHistoryContent" style="margin-top:10px"></div></div>
  </div>
@@ -253,23 +253,49 @@ function downloadGPReviewPack(){
  }catch(err){message.textContent='Could not prepare review pack: '+err.message;}
 }
 function closeArticleHistory(){document.getElementById('articleHistoryPanel').style.display='none';}
+let articleHistoryCache=[];
 async function viewArticleHistory(diseaseId){
- const panel=document.getElementById('articleHistoryPanel'),host=document.getElementById('articleHistoryContent'),msg=document.getElementById('backupMessage');
+ const panel=document.getElementById('articleHistoryPanel'),host=document.getElementById('articleHistoryContent');
  panel.style.display='block';host.innerHTML='<p>Loading recorded versions…</p>';panel.scrollIntoView({behavior:'smooth',block:'nearest'});
  const {data,error}=await apniSupabase.from('article_versions').select('id,table_name,operation,record_id,snapshot,changed_by,created_at').eq('disease_id',diseaseId).order('created_at',{ascending:false}).limit(100);
- if(error){host.innerHTML='<p style="color:#963b32">Could not load history. Apply the v7 database migration first. Details: '+safeText(error.message)+'</p>';return;}
- if(!data?.length){host.innerHTML='<p>No previous changes have been recorded yet. The history system records changes made after the migration is installed; it cannot recreate earlier versions.</p>';return;}
- host.innerHTML='<p style="color:#63777d">Showing up to 100 prior row versions. Each entry stores the previous database record before an edit or deletion.</p>'+data.map(v=>{const snap=v.snapshot||{};const label=snap.name||snap.slug||v.record_id;return `<article style="border:1px solid #dce8e8;border-radius:10px;padding:10px;margin:8px 0"><strong>${safeText(v.table_name)} · ${safeText(v.operation)}</strong><div>${safeText(label)}</div><small style="color:#63777d">${safeText(new Date(v.created_at).toLocaleString())} · Record ID: ${safeText(v.record_id)}</small><details style="margin-top:8px"><summary>View stored previous version</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8f8;padding:10px;border-radius:8px;font-size:.8rem">${safeText(JSON.stringify(snap,null,2))}</pre></details></article>`;}).join('');
+ if(error){host.innerHTML='<p style="color:#963b32">Could not load history. Check the v8 migration and admin permissions. Details: '+safeText(error.message)+'</p>';return;}
+ articleHistoryCache=data||[];
+ if(!articleHistoryCache.length){host.innerHTML='<p>No previous changes have been recorded yet. History begins after the v7 migration was installed.</p>';return;}
+ host.innerHTML='<p style="color:#63777d">Showing up to 100 previous row versions. Compare a saved row with its current state, or restore it as a draft/pending translation. Restoring does not approve or publish content.</p>'+articleHistoryCache.map(v=>{const snap=v.snapshot||{};const label=snap.name||snap.slug||v.record_id;return `<article style="border:1px solid #dce8e8;border-radius:10px;padding:12px;margin:8px 0"><strong>${safeText(v.table_name)} · ${safeText(v.operation)}</strong><div>${safeText(label)}</div><small style="color:#63777d">${safeText(new Date(v.created_at).toLocaleString())} · Record ID: ${safeText(v.record_id)}</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button class="navbtn" type="button" onclick="compareArticleVersion('${v.id}')">Compare with current</button><button class="navbtn" type="button" onclick="restoreArticleVersion('${v.id}')">Restore this row</button></div><details style="margin-top:8px"><summary>View stored previous version</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8f8;padding:10px;border-radius:8px;font-size:.8rem">${safeText(JSON.stringify(snap,null,2))}</pre></details><div id="versionCompare-${v.id}" style="margin-top:8px"></div></article>`;}).join('');
+}
+async function compareArticleVersion(versionId){
+ const v=articleHistoryCache.find(x=>x.id===versionId);if(!v)return;
+ const host=document.getElementById('versionCompare-'+versionId);if(!host)return;host.innerHTML='<p>Comparing versions…</p>';
+ const {data:current,error}=await apniSupabase.from(v.table_name).select('*').eq('id',v.record_id).maybeSingle();
+ if(error){host.innerHTML='<p style="color:#963b32">Could not load current row: '+safeText(error.message)+'</p>';return;}
+ if(!current){host.innerHTML='<div class="alert" style="margin:8px 0">This row is currently deleted. The stored snapshot can be restored as a draft or pending translation.</div>';return;}
+ const prior=v.snapshot||{},keys=[...new Set([...Object.keys(prior),...Object.keys(current)])].sort();
+ const changed=keys.filter(k=>JSON.stringify(prior[k]??null)!==JSON.stringify(current[k]??null));
+ if(!changed.length){host.innerHTML='<p>No differences found between this snapshot and the current row.</p>';return;}
+ host.innerHTML='<strong>Fields that differ ('+changed.length+')</strong><div style="display:grid;gap:8px;margin-top:8px">'+changed.map(k=>`<div style="border:1px solid #e1ebeb;border-radius:8px;padding:9px"><strong>${safeText(k)}</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><div><small>Saved version</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;background:#f6f8f8;padding:7px;border-radius:6px">${safeText(JSON.stringify(prior[k]??null,null,2))}</pre></div><div><small>Current version</small><pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;background:#f6f8f8;padding:7px;border-radius:6px">${safeText(JSON.stringify(current[k]??null,null,2))}</pre></div></div></div>`).join('')+'</div>';
+}
+async function restoreArticleVersion(versionId){
+ const v=articleHistoryCache.find(x=>x.id===versionId);if(!v)return;
+ const kind=v.table_name==='diseases'?'disease record (it will be restored as an unpublished draft)':'translation (it will return to pending clinical review)';
+ if(!confirm('Restore this previous '+kind+'? The current row will first be captured in history. This action does not approve or publish content.'))return;
+ const host=document.getElementById('versionCompare-'+versionId);if(host)host.innerHTML='<p>Restoring previous row…</p>';
+ const {data,error}=await apniSupabase.rpc('restore_article_version',{p_version_id:versionId});
+ if(error){if(host)host.innerHTML='<p style="color:#963b32">Restore failed: '+safeText(error.message)+'</p>';return;}
+ const msg=document.getElementById('backupMessage');msg.textContent='Previous row restored safely. Disease status is draft and translation review status is pending. Refreshing history…';
+ const diseaseId=v.snapshot?.disease_id || (v.table_name==='diseases'?v.record_id:null);
+ if(diseaseId)await viewArticleHistory(diseaseId);
+ await loadAdminArticles();
+ msg.textContent='Restoration completed. The previous current row was retained in history; restored disease/translation remains unpublished and pending review.';
 }
 async function downloadContentBackup(){
  const msg=document.getElementById('backupMessage');msg.textContent='Preparing private content backup…';
  try{
   const {data:{user}}=await apniSupabase.auth.getUser();if(!user){msg.textContent='Please sign in again.';return;}
   async function allRows(table){let rows=[],from=0,batch;do{const result=await apniSupabase.from(table).select('*').range(from,from+999);if(result.error)throw new Error(table+': '+result.error.message);batch=result.data||[];rows=rows.concat(batch);from+=1000;}while(batch.length===1000);return rows;}
-  const [diseases,translations,alerts]=await Promise.all([allRows('diseases'),allRows('disease_translations'),allRows('health_alerts')]);
-  const backup={product:'Apni Sehat',backup_format:'apni-sehat-content-backup-v1',created_at:new Date().toISOString(),note:'Private administrator backup. Store securely. This file may contain unpublished medical drafts and should not be placed in a public GitHub repository.',tables:{diseases,disease_translations:translations,health_alerts:alerts}};
+  const [diseases,translations,alerts,versions]=await Promise.all([allRows('diseases'),allRows('disease_translations'),allRows('health_alerts'),allRows('article_versions')]);
+  const backup={product:'Apni Sehat',backup_format:'apni-sehat-content-backup-v2',created_at:new Date().toISOString(),note:'Private administrator backup. Store securely. This file may contain unpublished medical drafts and clinical review history; never place it in a public GitHub repository.',tables:{diseases,disease_translations:translations,health_alerts:alerts,article_versions:versions}};
   const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='apni-sehat-content-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-  msg.textContent=`Backup downloaded: ${diseases.length} diseases, ${translations.length} translations and ${alerts.length} health alerts. Store it securely; this export does not include user accounts or authentication secrets.`;
+  msg.textContent=`Backup downloaded: ${diseases.length} diseases, ${translations.length} translations, ${alerts.length} health alerts and ${versions.length} history records. Store it securely; this export does not include user accounts or authentication secrets.`;
  }catch(err){msg.textContent='Backup failed: '+err.message;}
 }
 async function editDisease(id){
