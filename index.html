@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apni-sehat-version" content="9">
 <meta name="description" content="Apni Sehat provides simple, reliable health education in Urdu and English for people in Pakistan.">
 <title>Apni Sehat | اپنی صحت</title>
 <style>
@@ -74,6 +75,22 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
  </div>
  <div id="adminDashboard" style="display:none"><div class="info-card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><h3 style="margin:0">Welcome to your dashboard</h3><p id="adminIdentity" style="margin:4px 0 0"></p></div><button class="navbtn" onclick="adminLogout()">Sign out</button></div>
  <div class="alert"><div class="symbol">🛡️</div><div><strong>Publishing safety</strong><p>New disease entries are saved as drafts and translations remain pending clinician review. Outbreak alerts stay unverified unless you confirm the official source. Do not publish unreviewed medical advice.</p></div></div>
+
+ <div class="info-card" id="qualityDashboard" style="margin-bottom:16px">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+   <div><h3 style="margin:0">📊 Medical content quality dashboard</h3><p style="margin:5px 0 0;color:#63777d">Track bilingual completeness, review status and reference follow-up across your disease library.</p></div>
+   <button class="navbtn" type="button" onclick="loadQualityDashboard()">↻ Refresh quality overview</button>
+  </div>
+  <div id="qualityDashboardMessage" role="status" style="margin:10px 0;color:#63777d">Sign in to load the quality overview.</div>
+  <div id="qualitySummaryCards" class="info-grid" style="margin:12px 0"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+   <label style="flex:2;min-width:190px">Search articles<input id="qualitySearch" class="admin-input" type="search" placeholder="Disease name, Urdu name or slug" oninput="renderQualityDashboard()"></label>
+   <label style="flex:1;min-width:150px">Category<select id="qualityCategoryFilter" class="admin-input" onchange="renderQualityDashboard()"><option value="all">All categories</option></select></label>
+   <label style="flex:1;min-width:140px">Publication status<select id="qualityStatusFilter" class="admin-input" onchange="renderQualityDashboard()"><option value="all">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+  </div>
+  <div id="qualityDashboardList" style="display:grid;gap:10px"></div>
+  <p style="font-size:.83rem;color:#63777d;margin:12px 0 0">Automated checks assess whether fields and references are present and whether reference check dates are old or missing. They do not verify medical accuracy, source validity, Urdu translation quality or clinical safety. A clinician must review the actual content.</p>
+ </div>
  <div class="info-card" style="margin-bottom:16px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">📚 Disease library management</h3><p style="margin:5px 0 0;color:#63777d">View, edit or delete your saved draft articles. Publishing is not available.</p></div><button class="navbtn" type="button" onclick="loadAdminArticles()">↻ Refresh list</button></div>
   <p id="articleListMessage" role="status" style="margin:12px 0 0"></p>
@@ -116,7 +133,7 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
 </section>
 <style>.admin-input{display:block;width:100%;;padding:10px;border:1px solid #d6e3e5;border-radius:9px;margin-top:5px;font:inherit}.admin-input:focus{outline:2px solid #b5ddd6;border-color:#087f73}</style>
 
-<footer><div class="wrap"><div class="footer-grid"><div><strong style="font-size:1.2rem">APNI SEHAT · اپنی صحت</strong><p>Simple, accessible health education for healthier communities across Pakistan.</p></div><div><strong>Remember</strong><p>Information on this website is educational and is not a substitute for professional medical advice, diagnosis or treatment.</p></div></div><div class="disclaimer">© 2026 Apni Sehat. Version 6 educational prototype. Content is a starting point and must be reviewed and updated by qualified healthcare professionals before public launch.</div></div></footer>
+<footer><div class="wrap"><div class="footer-grid"><div><strong style="font-size:1.2rem">APNI SEHAT · اپنی صحت</strong><p>Simple, accessible health education for healthier communities across Pakistan.</p></div><div><strong>Remember</strong><p>Information on this website is educational and is not a substitute for professional medical advice, diagnosis or treatment.</p></div></div><div class="disclaimer">© 2026 Apni Sehat. Version 9 educational prototype. Content is a starting point and must be reviewed and updated by qualified healthcare professionals before public launch.</div></div></footer>
 <script>
 const diseases = [
 {id:"dengue",name:"Dengue",urdu:"ڈینگی",cat:"Mosquito-borne",icon:"🦟",what:"Dengue is a viral infection spread by infected Aedes mosquitoes. It can range from a mild fever to a serious illness.",whatU:"ڈینگی ایک وائرل انفیکشن ہے جو متاثرہ ایڈیز مچھر کے کاٹنے سے پھیلتا ہے۔ یہ ہلکے بخار سے لے کر شدید بیماری تک ہو سکتا ہے۔",sym:["Fever","Severe headache or pain behind the eyes","Muscle and joint pain","Nausea, vomiting or rash"],symU:["بخار","شدید سر درد یا آنکھوں کے پیچھے درد","پٹھوں اور جوڑوں میں درد","متلی، قے یا جلد پر دانے"],risk:["Living in or travelling to an area with dengue transmission","Mosquito bites, especially where Aedes mosquitoes breed"],riskU:["ایسے علاقے میں رہنا یا سفر کرنا جہاں ڈینگی پھیل رہا ہو","مچھروں کا کاٹنا، خصوصاً جہاں ایڈیز مچھر افزائش کرتے ہوں"],prevent:["Remove standing water and cover water containers","Use mosquito repellent, screens and suitable clothing"],preventU:["کھڑا پانی ختم کریں اور پانی کے برتن ڈھانپیں","مچھر بھگانے والی دوا، جالی اور مناسب لباس استعمال کریں"],doctor:"Seek medical assessment for suspected dengue. Severe abdominal pain, persistent vomiting, bleeding, breathing difficulty, marked weakness or drowsiness need urgent care. Warning signs may begin as fever settles.",doctorU:"ڈینگی کا شبہ ہو تو طبی معائنہ کروائیں۔ پیٹ میں شدید درد، مسلسل قے، خون آنا، سانس میں دشواری یا غیر معمولی غنودگی فوری طبی امداد کی علامات ہیں۔ بخار اترتے وقت بھی خطرے کی علامات ظاہر ہو سکتی ہیں۔"},
@@ -156,13 +173,113 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Q06kW7ISYquOZot7RgkFPg_LpZmzaF_";
 const apniSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 function openAdmin(){document.getElementById('adminArea').style.display='block';document.querySelector('main').style.display='none';document.querySelector('.hero').style.display='none';history.replaceState(null,'',location.pathname+'#admin');checkAdminSession();document.getElementById('adminArea').scrollIntoView({behavior:'smooth'});}
 function closeAdmin(){document.getElementById('adminArea').style.display='none';document.querySelector('main').style.display='block';document.querySelector('.hero').style.display='block';history.replaceState(null,'',location.pathname);}
-async function checkAdminSession(){const {data:{user}}=await apniSupabase.auth.getUser();if(!user){showLogin();return;}const {data:admin,error}=await apniSupabase.from('admin_users').select('role').eq('user_id',user.id).maybeSingle();if(error||!admin||!['owner','admin'].includes(admin.role)){showLogin();document.getElementById('loginMessage').textContent='This account does not have content-administrator access.';return;}document.getElementById('adminLogin').style.display='none';document.getElementById('adminDashboard').style.display='block';document.getElementById('adminIdentity').textContent=user.email+' · '+admin.role;await loadAdminArticles();}
+async function checkAdminSession(){const {data:{user}}=await apniSupabase.auth.getUser();if(!user){showLogin();return;}const {data:admin,error}=await apniSupabase.from('admin_users').select('role').eq('user_id',user.id).maybeSingle();if(error||!admin||!['owner','admin'].includes(admin.role)){showLogin();document.getElementById('loginMessage').textContent='This account does not have content-administrator access.';return;}document.getElementById('adminLogin').style.display='none';document.getElementById('adminDashboard').style.display='block';document.getElementById('adminIdentity').textContent=user.email+' · '+admin.role;await loadAdminArticles();await loadQualityDashboard();}
 function showLogin(){document.getElementById('adminLogin').style.display='block';document.getElementById('adminDashboard').style.display='none';}
 document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('loginMessage');msg.textContent='Signing in…';const {error}=await apniSupabase.auth.signInWithPassword({email:document.getElementById('adminEmail').value.trim(),password:document.getElementById('adminPassword').value});if(error){msg.textContent=error.message;return;}msg.textContent='';await checkAdminSession();});
 async function adminLogout(){await apniSupabase.auth.signOut();showLogin();document.getElementById('loginMessage').textContent='You have signed out.';}
 function lines(id){return document.getElementById(id).value.split('\n').map(x=>x.trim()).filter(Boolean);}
 let editingDiseaseId=null;
 function safeText(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+
+let qualityDashboardCache=[];
+function qualityTranslationCheck(t,language){
+ const issues=[];
+ if(!t){return ['Missing '+(language==='en'?'English':'Urdu')+' translation','Clinical review pending: translation missing'];}
+ if(!String(t.name||'').trim())issues.push('Missing disease name');
+ if(!String(t.what_is||'').trim())issues.push('Missing overview');
+ if(!Array.isArray(t.symptoms)||!t.symptoms.length)issues.push('Missing symptoms');
+ if(!Array.isArray(t.risk_factors)||!t.risk_factors.length)issues.push('Missing risk factors');
+ if(!Array.isArray(t.prevention)||!t.prevention.length)issues.push('Missing prevention');
+ if(!String(t.when_to_see_doctor||'').trim())issues.push('Missing when-to-seek-care guidance');
+ const refs=Array.isArray(t.references_list)?t.references_list:[];
+ if(!refs.length)issues.push('No references added');
+ else{
+  const now=Date.now(),yearMs=365*24*60*60*1000;
+  if(refs.some(r=>!r.last_checked||!Number.isFinite(Date.parse(r.last_checked))))issues.push('Reference check date missing or invalid');
+  else if(refs.some(r=>now-Date.parse(r.last_checked)>yearMs))issues.push('One or more references last checked over 12 months ago');
+ }
+ if(t.review_status!=='clinician_reviewed')issues.push('Clinical review pending');
+ return issues;
+}
+async function loadQualityDashboard(){
+ const message=document.getElementById('qualityDashboardMessage'),host=document.getElementById('qualityDashboardList');
+ if(!message||!host)return;
+ message.textContent='Loading disease and translation quality data…';host.innerHTML='';
+ const {data:{user}}=await apniSupabase.auth.getUser();
+ if(!user){message.textContent='Please sign in again.';return;}
+ const [diseaseResult,translationResult]=await Promise.all([
+  apniSupabase.from('diseases').select('id,slug,category,status,created_at,updated_at').order('updated_at',{ascending:false}),
+  apniSupabase.from('disease_translations').select('disease_id,language,name,what_is,symptoms,risk_factors,prevention,when_to_see_doctor,references_list,review_status,reviewed_at')
+ ]);
+ if(diseaseResult.error){message.textContent='Could not load diseases: '+diseaseResult.error.message;return;}
+ if(translationResult.error){message.textContent='Could not load translations: '+translationResult.error.message;return;}
+ const translations=translationResult.data||[];
+ qualityDashboardCache=(diseaseResult.data||[]).map(d=>{
+  const en=translations.find(t=>t.disease_id===d.id&&t.language==='en')||null;
+  const ur=translations.find(t=>t.disease_id===d.id&&t.language==='ur')||null;
+  const enIssues=qualityTranslationCheck(en,'en'),urIssues=qualityTranslationCheck(ur,'ur');
+  const sectionIssue=(arr)=>arr.some(x=>!x.startsWith('Clinical review pending')&&!x.startsWith('No references')&&!x.startsWith('Reference check date')&&!x.startsWith('One or more references'));
+  const sectionsComplete=!!en&&!!ur&&!sectionIssue(enIssues)&&!sectionIssue(urIssues);
+  const referenceFollowup=[...enIssues,...urIssues].some(x=>x==='No references added'||x==='Reference check date missing or invalid'||x==='One or more references last checked over 12 months ago');
+  const reviewPending=!en||!ur||en.review_status!=='clinician_reviewed'||ur.review_status!=='clinician_reviewed';
+  return {...d,en,ur,enIssues,urIssues,sectionsComplete,referenceFollowup,reviewPending};
+ });
+ const categories=[...new Set(qualityDashboardCache.map(d=>d.category).filter(Boolean))].sort();
+ const select=document.getElementById('qualityCategoryFilter');
+ if(select){
+  const current=select.value||'all';
+  select.innerHTML='<option value="all">All categories</option>'+categories.map(c=>`<option value="${safeText(c)}">${safeText(c)}</option>`).join('');
+  select.value=categories.includes(current)?current:'all';
+ }
+ renderQualityDashboard();
+ message.textContent='Quality overview updated. '+qualityDashboardCache.length+' database article(s) checked.';
+}
+function renderQualityDashboard(){
+ const host=document.getElementById('qualityDashboardList'),cards=document.getElementById('qualitySummaryCards');
+ if(!host||!cards)return;
+ const all=qualityDashboardCache;
+ const complete=all.filter(d=>d.sectionsComplete).length;
+ const pending=all.filter(d=>d.reviewPending).length;
+ const refs=all.filter(d=>d.referenceFollowup).length;
+ const published=all.filter(d=>d.status==='published').length;
+ cards.innerHTML=[
+  ['Articles',all.length,'Total database records'],
+  ['Bilingual sections complete',complete,'Both language records have the core fields'],
+  ['Awaiting clinical review',pending,'At least one language is pending or missing'],
+  ['Reference follow-up',refs,'Missing or old reference check dates']
+ ].map(([label,value,note])=>`<div class="info-card" style="padding:14px"><div style="font-size:.82rem;color:#63777d">${safeText(label)}</div><strong style="display:block;font-size:1.7rem;color:#087f73">${value}</strong><small style="color:#63777d">${safeText(note)}</small></div>`).join('');
+ const q=(document.getElementById('qualitySearch')?.value||'').trim().toLowerCase();
+ const category=document.getElementById('qualityCategoryFilter')?.value||'all';
+ const status=document.getElementById('qualityStatusFilter')?.value||'all';
+ const filtered=all.filter(d=>{
+  const names=[d.slug,d.en?.name,d.ur?.name,d.category].join(' ').toLowerCase();
+  return (!q||names.includes(q))&&(category==='all'||d.category===category)&&(status==='all'||d.status===status);
+ });
+ if(!filtered.length){host.innerHTML='<div class="empty">No articles match these filters.</div>';return;}
+ host.innerHTML=filtered.map(d=>{
+  const enName=d.en?.name||d.slug,urName=d.ur?.name||'Urdu translation missing';
+  const statusLabel=d.status==='published'?'Published':d.status==='archived'?'Archived':'Draft';
+  const statusColor=d.status==='published'?'#176b4b':d.status==='archived'?'#63777d':'#815500';
+  const reviewLabel=d.reviewPending?'Pending / incomplete':'Both languages marked clinician reviewed';
+  const issueCount=d.enIssues.length+d.urIssues.length;
+  const issues=[...d.enIssues.map(x=>'EN: '+x),...d.urIssues.map(x=>'UR: '+x)];
+  return `<article style="border:1px solid #dce8e8;border-radius:12px;padding:14px">
+   <div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap">
+    <div style="min-width:200px;flex:1"><strong>${safeText(enName)}</strong><div dir="rtl" style="text-align:left;margin:3px 0;color:#087f73">${safeText(urName)}</div><small style="color:#63777d">${safeText(d.category||'Uncategorised')} · ${safeText(d.slug)}</small></div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap"><span class="tag" style="background:#f1f5f5;color:${statusColor}">${statusLabel}</span><span class="tag" style="background:${d.sectionsComplete?'#e9f6ef':'#fff4df'};color:${d.sectionsComplete?'#176b4b':'#815500'}">${d.sectionsComplete?'Core fields complete':'Content gaps found'}</span></div>
+   </div>
+   <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:.86rem">
+    <span>EN: <strong>${d.en?'Present':'Missing'}</strong> · ${d.en?.review_status==='clinician_reviewed'?'Reviewed':'Pending'}</span>
+    <span>UR: <strong>${d.ur?'Present':'Missing'}</strong> · ${d.ur?.review_status==='clinician_reviewed'?'Reviewed':'Pending'}</span>
+    <span>Clinical status: <strong>${reviewLabel}</strong></span>
+    <span>References: <strong>${d.referenceFollowup?'Follow-up needed':'No automated warning'}</strong></span>
+   </div>
+   <details style="margin-top:10px"><summary>Quality checklist (${issueCount} item(s) flagged)</summary><ul style="margin:8px 0 0;padding-left:20px">${issues.length?issues.map(x=>`<li style="margin:4px 0">${safeText(x)}</li>`).join(''):'<li>No structural gaps detected. Clinical review is still required.</li>'}</ul></details>
+   ${d.status==='draft'?`<button class="navbtn" type="button" style="margin-top:10px" onclick="editDisease('${d.id}')">Open draft editor</button>`:''}
+  </article>`;
+ }).join('');
+}
+
 async function loadAdminArticles(){
  const host=document.getElementById('adminArticleList'),msg=document.getElementById('articleListMessage');
  if(!host)return;host.innerHTML='<p>Loading saved articles…</p>';msg.textContent='';
@@ -284,7 +401,7 @@ async function restoreArticleVersion(versionId){
  const msg=document.getElementById('backupMessage');msg.textContent='Previous row restored safely. Disease status is draft and translation review status is pending. Refreshing history…';
  const diseaseId=v.snapshot?.disease_id || (v.table_name==='diseases'?v.record_id:null);
  if(diseaseId)await viewArticleHistory(diseaseId);
- await loadAdminArticles();
+ await loadAdminArticles();await loadQualityDashboard();
  msg.textContent='Restoration completed. The previous current row was retained in history; restored disease/translation remains unpublished and pending review.';
 }
 async function downloadContentBackup(){
@@ -318,7 +435,7 @@ async function deleteDisease(id){
  const msg=document.getElementById('articleListMessage');msg.textContent='Deleting…';
  const {error}=await apniSupabase.from('diseases').delete().eq('id',id);
  if(error){msg.textContent='Could not delete article: '+error.message;return;}
- if(editingDiseaseId===id)cancelDiseaseEdit();msg.textContent='Draft article deleted.';await loadAdminArticles();
+ if(editingDiseaseId===id)cancelDiseaseEdit();msg.textContent='Draft article deleted.';await loadAdminArticles();await loadQualityDashboard();
 }
 document.getElementById('diseaseForm').addEventListener('submit',async e=>{
  e.preventDefault();const msg=document.getElementById('diseaseMessage');msg.textContent='Saving…';
@@ -342,7 +459,7 @@ document.getElementById('diseaseForm').addEventListener('submit',async e=>{
   if(te){msg.textContent='Disease saved, but translations failed: '+te.message+'. Keep as draft and retry.';return;}
   msg.textContent='Saved as draft. Both translations are pending clinician review.';
  }
- cancelDiseaseEdit();await loadAdminArticles();
+ cancelDiseaseEdit();await loadAdminArticles();await loadQualityDashboard();
 });
 document.getElementById('alertForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('alertMessage');msg.textContent='Saving…';const {data:{user}}=await apniSupabase.auth.getUser();if(!user){msg.textContent='Please sign in again.';return;}const verified=document.getElementById('aVerified').checked;const sd=document.getElementById('aDate').value,ex=document.getElementById('aExpiry').value;const {error}=await apniSupabase.from('health_alerts').insert({title:document.getElementById('aTitle').value.trim(),summary:document.getElementById('aSummary').value.trim(),details:document.getElementById('aDetails').value.trim(),location:document.getElementById('aLocation').value.trim(),source_name:document.getElementById('aSource').value.trim(),source_url:document.getElementById('aUrl').value.trim(),source_published_at:sd?new Date(sd+'T12:00:00').toISOString():null,expires_at:ex?new Date(ex+'T23:59:59').toISOString():null,verification_status:verified?'verified':'unverified',verified_by:verified?user.id:null,verified_at:verified?new Date().toISOString():null,status:'draft',created_by:user.id});if(error){msg.textContent='Could not save alert: '+error.message;return;}msg.textContent='Alert saved as draft. It is not visible publicly until separately published.';e.target.reset();});
 // Published articles are loaded only when both language versions have clinician-reviewed status.
