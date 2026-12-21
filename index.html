@@ -80,7 +80,7 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
   <div id="adminArticleList" style="display:grid;gap:10px;margin-top:12px"><p style="color:#63777d">Sign in to load your articles.</p></div>
  </div>
  <div class="detail-grid">
-  <div class="info-card"><h3 id="diseaseFormHeading">➕ Add a disease</h3><p id="editModeNote" style="display:none;color:#63777d">Editing an existing draft. Saving keeps it unpublished and returns both translations to pending review.</p><form id="diseaseForm" style="display:grid;gap:10px"><form id="diseaseForm" style="display:grid;gap:10px">
+  <div class="info-card"><h3 id="diseaseFormHeading">➕ Add a disease</h3><p id="editModeNote" style="display:none;color:#63777d">Editing an existing draft. Saving keeps it unpublished and returns both translations to pending review.</p><form id="diseaseForm" style="display:grid;gap:10px">
    <label>English disease name<input id="dNameEn" required class="admin-input"></label><label>Urdu disease name<input id="dNameUr" required dir="rtl" class="admin-input"></label><label>URL slug<input id="dSlug" required pattern="[a-z0-9-]+" placeholder="e.g. dengue" class="admin-input"></label>
    <label>Category<select id="dCategory" class="admin-input"><option>Mosquito-borne</option><option>Infectious</option><option>Respiratory</option><option>Digestive</option><option>Chronic</option><option>Common conditions</option><option>Other</option></select></label>
    <label>English: What is it?<textarea id="dWhatEn" required rows="3" class="admin-input"></textarea></label><label>Urdu: یہ کیا ہے؟<textarea id="dWhatUr" required dir="rtl" rows="3" class="admin-input"></textarea></label>
@@ -89,6 +89,9 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
    <label>English prevention (one per line)<textarea id="dPrevEn" rows="3" class="admin-input"></textarea></label><label>Urdu prevention (one per line)<textarea id="dPrevUr" dir="rtl" rows="3" class="admin-input"></textarea></label>
    <label>When to see a doctor (English)<textarea id="dDoctorEn" rows="3" class="admin-input"></textarea></label><label>ڈاکٹر سے کب رجوع کریں؟ (Urdu)<textarea id="dDoctorUr" dir="rtl" rows="3" class="admin-input"></textarea></label>
    <div style="border-top:1px solid #e0eaea;margin-top:8px;padding-top:12px"><h4 style="margin:0 0 5px">📚 Medical references (shared by both languages)</h4><p style="margin:0 0 8px;color:#63777d;font-size:.9rem">Add one source per line using: Organisation | Title | Official URL | Publication/update date (YYYY-MM-DD) | Last checked (YYYY-MM-DD). Use HTTPS links. These references are stored with both translations.</p><label>References<textarea id="dReferences" rows="5" class="admin-input" placeholder="World Health Organization | Dengue and severe dengue | https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue | 2025-04-21 | 2026-12-21"></textarea></label></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="navbtn" type="button" onclick="runQualityCheck()">✓ Run quality checklist</button><button class="navbtn" type="button" onclick="previewDisease()">👁 Preview bilingual article</button></div>
+   <div id="qualityPanel" class="info-card" style="display:none;margin-top:10px;background:#f7fbfa"><h4 style="margin:0 0 8px">Article quality checklist</h4><p id="qualitySummary" style="margin:0 0 8px"></p><ul id="qualityItems" style="margin:0;padding-left:20px"></ul><p style="font-size:.85rem;color:#63777d;margin:10px 0 0">Automated checks assess completeness and formatting only. They do not verify medical accuracy or translation equivalence.</p></div>
+   <div id="previewPanel" class="info-card" style="display:none;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h4 style="margin:0">Bilingual article preview</h4><button class="navbtn" type="button" onclick="closeDiseasePreview()">Close preview</button></div><div class="alert" style="margin:12px 0"><strong>Draft preview — not clinician reviewed</strong><p style="margin:4px 0 0">This preview is private and is not published on the public website.</p></div><div id="previewContent"></div></div>
    <button class="btn" id="saveDiseaseButton" type="submit">Save disease as draft</button><button class="navbtn" id="cancelEditButton" type="button" style="display:none" onclick="cancelDiseaseEdit()">Cancel editing</button><p id="diseaseMessage" role="status" style="margin:0"></p>
   </form></div>
   <div class="info-card"><h3>📢 Add an outbreak / health alert</h3><form id="alertForm" style="display:grid;gap:10px">
@@ -99,7 +102,7 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
 </section>
 <style>.admin-input{display:block;width:100%;;padding:10px;border:1px solid #d6e3e5;border-radius:9px;margin-top:5px;font:inherit}.admin-input:focus{outline:2px solid #b5ddd6;border-color:#087f73}</style>
 
-<footer><div class="wrap"><div class="footer-grid"><div><strong style="font-size:1.2rem">APNI SEHAT · اپنی صحت</strong><p>Simple, accessible health education for healthier communities across Pakistan.</p></div><div><strong>Remember</strong><p>Information on this website is educational and is not a substitute for professional medical advice, diagnosis or treatment.</p></div></div><div class="disclaimer">© 2026 Apni Sehat. Educational prototype. Content is a starting point and must be reviewed and updated by qualified healthcare professionals before public launch.</div></div></footer>
+<footer><div class="wrap"><div class="footer-grid"><div><strong style="font-size:1.2rem">APNI SEHAT · اپنی صحت</strong><p>Simple, accessible health education for healthier communities across Pakistan.</p></div><div><strong>Remember</strong><p>Information on this website is educational and is not a substitute for professional medical advice, diagnosis or treatment.</p></div></div><div class="disclaimer">© 2026 Apni Sehat. Version 5 educational prototype. Content is a starting point and must be reviewed and updated by qualified healthcare professionals before public launch.</div></div></footer>
 <script>
 const diseases = [
 {id:"dengue",name:"Dengue",urdu:"ڈینگی",cat:"Mosquito-borne",icon:"🦟",what:"Dengue is a viral infection spread by infected Aedes mosquitoes. It can range from a mild fever to a serious illness.",whatU:"ڈینگی ایک وائرل انفیکشن ہے جو متاثرہ ایڈیز مچھر کے کاٹنے سے پھیلتا ہے۔ یہ ہلکے بخار سے لے کر شدید بیماری تک ہو سکتا ہے۔",sym:["Fever","Severe headache or pain behind the eyes","Muscle and joint pain","Nausea, vomiting or rash"],symU:["بخار","شدید سر درد یا آنکھوں کے پیچھے درد","پٹھوں اور جوڑوں میں درد","متلی، قے یا جلد پر دانے"],risk:["Living in or travelling to an area with dengue transmission","Mosquito bites, especially where Aedes mosquitoes breed"],riskU:["ایسے علاقے میں رہنا یا سفر کرنا جہاں ڈینگی پھیل رہا ہو","مچھروں کا کاٹنا، خصوصاً جہاں ایڈیز مچھر افزائش کرتے ہوں"],prevent:["Remove standing water and cover water containers","Use mosquito repellent, screens and suitable clothing"],preventU:["کھڑا پانی ختم کریں اور پانی کے برتن ڈھانپیں","مچھر بھگانے والی دوا، جالی اور مناسب لباس استعمال کریں"],doctor:"Seek medical assessment for suspected dengue. Severe abdominal pain, persistent vomiting, bleeding, breathing difficulty, marked weakness or drowsiness need urgent care. Warning signs may begin as fever settles.",doctorU:"ڈینگی کا شبہ ہو تو طبی معائنہ کروائیں۔ پیٹ میں شدید درد، مسلسل قے، خون آنا، سانس میں دشواری یا غیر معمولی غنودگی فوری طبی امداد کی علامات ہیں۔ بخار اترتے وقت بھی خطرے کی علامات ظاہر ہو سکتی ہیں۔"},
@@ -185,6 +188,31 @@ function parseReferences(){
   refs.push({organization,title,url:parsed.href,publication_date:publication_date||null,last_checked:last_checked||null});
  }
  return refs;
+}
+function fieldValue(id){return document.getElementById(id).value.trim();}
+function previewList(id){return lines(id);}
+function previewDisease(){
+ const enName=fieldValue('dNameEn'),urName=fieldValue('dNameUr');
+ const refs=parseReferences();
+ const section=(title,en,ur,rtl=false)=>`<section style="border:1px solid #dce8e8;border-radius:10px;padding:12px;margin:10px 0"><h4>${safeText(title)}</h4><p>${safeText(en||'Not provided')}</p><p dir="rtl" style="text-align:right">${safeText(ur||'معلومات فراہم نہیں کی گئیں')}</p></section>`;
+ const list=(title,enId,urId)=>{const a=previewList(enId),b=previewList(urId);return section(title,a.length?a.join(' • '):'',b.length?b.join(' • '):'');};
+ const refHtml=refs.length?`<ol>${refs.map(r=>`<li><strong>${safeText(r.organization)}</strong> — ${safeText(r.title)}<br><a href="${safeText(r.url)}" target="_blank" rel="noopener noreferrer">${safeText(r.url)}</a></li>`).join('')}</ol>`:'<p>No references entered.</p>';
+ document.getElementById('previewContent').innerHTML=`<h3>${safeText(enName||'Untitled article')} <span style="font-weight:400">|</span> <span dir="rtl">${safeText(urName||'عنوان درج نہیں')}</span></h3><p><strong>Category:</strong> ${safeText(fieldValue('dCategory'))} · <strong>Slug:</strong> ${safeText(fieldValue('dSlug'))}</p>${section('What is it? | یہ کیا ہے؟',fieldValue('dWhatEn'),fieldValue('dWhatUr'))}${list('Symptoms | علامات','dSymEn','dSymUr')}${list('Risk factors | خطرے کے عوامل','dRiskEn','dRiskUr')}${list('Prevention | بچاؤ','dPrevEn','dPrevUr')}${section('When to see a doctor | ڈاکٹر سے کب رجوع کریں؟',fieldValue('dDoctorEn'),fieldValue('dDoctorUr'))}<section style="border:1px solid #dce8e8;border-radius:10px;padding:12px;margin:10px 0"><h4>Medical references</h4>${refHtml}</section>`;
+ document.getElementById('previewPanel').style.display='block';document.getElementById('previewPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeDiseasePreview(){document.getElementById('previewPanel').style.display='none';}
+function runQualityCheck(){
+ let refs=[];let refError='';try{refs=parseReferences();}catch(e){refError=e.message;}
+ const checks=[
+  ['English title',!!fieldValue('dNameEn')],['Urdu title',!!fieldValue('dNameUr')],['URL slug',/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fieldValue('dSlug'))],
+  ['English and Urdu overview',!!fieldValue('dWhatEn')&&!!fieldValue('dWhatUr')],['Symptoms in both languages',previewList('dSymEn').length>0&&previewList('dSymUr').length>0],
+  ['Risk factors in both languages',previewList('dRiskEn').length>0&&previewList('dRiskUr').length>0],['Prevention in both languages',previewList('dPrevEn').length>0&&previewList('dPrevUr').length>0],
+  ['When to seek care in both languages',!!fieldValue('dDoctorEn')&&!!fieldValue('dDoctorUr')],['At least one valid HTTPS reference',refs.length>0&&!refError]
+ ];
+ const passed=checks.filter(x=>x[1]).length;const panel=document.getElementById('qualityPanel');
+ document.getElementById('qualitySummary').textContent=`${passed} of ${checks.length} completeness checks passed. This is not a clinical approval.`;
+ document.getElementById('qualityItems').innerHTML=checks.map(([label,ok])=>`<li style="margin:5px 0;color:${ok?'#176b4b':'#9b342b'}">${ok?'✓':'○'} ${safeText(label)} — ${ok?'Present':'Needs attention'}</li>`).join('')+(refError?`<li style="color:#9b342b">Reference issue: ${safeText(refError)}</li>`:'');
+ panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function editDisease(id){
  const msg=document.getElementById('diseaseMessage');msg.textContent='Loading article…';
