@@ -74,8 +74,13 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
  </div>
  <div id="adminDashboard" style="display:none"><div class="info-card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap"><div><h3 style="margin:0">Welcome to your dashboard</h3><p id="adminIdentity" style="margin:4px 0 0"></p></div><button class="navbtn" onclick="adminLogout()">Sign out</button></div>
  <div class="alert"><div class="symbol">🛡️</div><div><strong>Publishing safety</strong><p>New disease entries are saved as drafts and translations remain pending clinician review. Outbreak alerts stay unverified unless you confirm the official source. Do not publish unreviewed medical advice.</p></div></div>
+ <div class="info-card" style="margin-bottom:16px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">📚 Disease library management</h3><p style="margin:5px 0 0;color:#63777d">View, edit or delete your saved draft articles. Publishing is not available.</p></div><button class="navbtn" type="button" onclick="loadAdminArticles()">↻ Refresh list</button></div>
+  <p id="articleListMessage" role="status" style="margin:12px 0 0"></p>
+  <div id="adminArticleList" style="display:grid;gap:10px;margin-top:12px"><p style="color:#63777d">Sign in to load your articles.</p></div>
+ </div>
  <div class="detail-grid">
-  <div class="info-card"><h3>➕ Add a disease</h3><form id="diseaseForm" style="display:grid;gap:10px">
+  <div class="info-card"><h3 id="diseaseFormHeading">➕ Add a disease</h3><p id="editModeNote" style="display:none;color:#63777d">Editing an existing draft. Saving keeps it unpublished and returns both translations to pending review.</p><form id="diseaseForm" style="display:grid;gap:10px"><form id="diseaseForm" style="display:grid;gap:10px">
    <label>English disease name<input id="dNameEn" required class="admin-input"></label><label>Urdu disease name<input id="dNameUr" required dir="rtl" class="admin-input"></label><label>URL slug<input id="dSlug" required pattern="[a-z0-9-]+" placeholder="e.g. dengue" class="admin-input"></label>
    <label>Category<select id="dCategory" class="admin-input"><option>Mosquito-borne</option><option>Infectious</option><option>Respiratory</option><option>Digestive</option><option>Chronic</option><option>Common conditions</option><option>Other</option></select></label>
    <label>English: What is it?<textarea id="dWhatEn" required rows="3" class="admin-input"></textarea></label><label>Urdu: یہ کیا ہے؟<textarea id="dWhatUr" required dir="rtl" rows="3" class="admin-input"></textarea></label>
@@ -83,7 +88,7 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
    <label>English risk factors (one per line)<textarea id="dRiskEn" rows="3" class="admin-input"></textarea></label><label>Urdu risk factors (one per line)<textarea id="dRiskUr" dir="rtl" rows="3" class="admin-input"></textarea></label>
    <label>English prevention (one per line)<textarea id="dPrevEn" rows="3" class="admin-input"></textarea></label><label>Urdu prevention (one per line)<textarea id="dPrevUr" dir="rtl" rows="3" class="admin-input"></textarea></label>
    <label>When to see a doctor (English)<textarea id="dDoctorEn" rows="3" class="admin-input"></textarea></label><label>ڈاکٹر سے کب رجوع کریں؟ (Urdu)<textarea id="dDoctorUr" dir="rtl" rows="3" class="admin-input"></textarea></label>
-   <button class="btn" type="submit">Save disease as draft</button><p id="diseaseMessage" role="status" style="margin:0"></p>
+   <button class="btn" id="saveDiseaseButton" type="submit">Save disease as draft</button><button class="navbtn" id="cancelEditButton" type="button" style="display:none" onclick="cancelDiseaseEdit()">Cancel editing</button><p id="diseaseMessage" role="status" style="margin:0"></p>
   </form></div>
   <div class="info-card"><h3>📢 Add an outbreak / health alert</h3><form id="alertForm" style="display:grid;gap:10px">
    <label>Alert title<input id="aTitle" required class="admin-input"></label><label>Summary<textarea id="aSummary" required rows="3" class="admin-input"></textarea></label><label>Details<textarea id="aDetails" rows="4" class="admin-input"></textarea></label><label>Location<input id="aLocation" required placeholder="District / Province, Pakistan" class="admin-input"></label><label>Official source name<input id="aSource" required placeholder="e.g. Pakistan NIH" class="admin-input"></label><label>Official source URL<input id="aUrl" type="url" required placeholder="https://..." class="admin-input"></label><label>Source publication date<input id="aDate" type="date" class="admin-input"></label><label>Alert expiry date<input id="aExpiry" type="date" class="admin-input"></label>
@@ -133,12 +138,75 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Q06kW7ISYquOZot7RgkFPg_LpZmzaF_";
 const apniSupabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 function openAdmin(){document.getElementById('adminArea').style.display='block';document.querySelector('main').style.display='none';document.querySelector('.hero').style.display='none';history.replaceState(null,'',location.pathname+'#admin');checkAdminSession();document.getElementById('adminArea').scrollIntoView({behavior:'smooth'});}
 function closeAdmin(){document.getElementById('adminArea').style.display='none';document.querySelector('main').style.display='block';document.querySelector('.hero').style.display='block';history.replaceState(null,'',location.pathname);}
-async function checkAdminSession(){const {data:{user}}=await apniSupabase.auth.getUser();if(!user){showLogin();return;}const {data:admin,error}=await apniSupabase.from('admin_users').select('role').eq('user_id',user.id).maybeSingle();if(error||!admin){showLogin();document.getElementById('loginMessage').textContent='This account is not registered as an Apni Sehat administrator.';return;}document.getElementById('adminLogin').style.display='none';document.getElementById('adminDashboard').style.display='block';document.getElementById('adminIdentity').textContent=user.email+' · '+admin.role;}
+async function checkAdminSession(){const {data:{user}}=await apniSupabase.auth.getUser();if(!user){showLogin();return;}const {data:admin,error}=await apniSupabase.from('admin_users').select('role').eq('user_id',user.id).maybeSingle();if(error||!admin||!['owner','admin'].includes(admin.role)){showLogin();document.getElementById('loginMessage').textContent='This account does not have content-administrator access.';return;}document.getElementById('adminLogin').style.display='none';document.getElementById('adminDashboard').style.display='block';document.getElementById('adminIdentity').textContent=user.email+' · '+admin.role;await loadAdminArticles();}
 function showLogin(){document.getElementById('adminLogin').style.display='block';document.getElementById('adminDashboard').style.display='none';}
 document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('loginMessage');msg.textContent='Signing in…';const {error}=await apniSupabase.auth.signInWithPassword({email:document.getElementById('adminEmail').value.trim(),password:document.getElementById('adminPassword').value});if(error){msg.textContent=error.message;return;}msg.textContent='';await checkAdminSession();});
 async function adminLogout(){await apniSupabase.auth.signOut();showLogin();document.getElementById('loginMessage').textContent='You have signed out.';}
 function lines(id){return document.getElementById(id).value.split('\n').map(x=>x.trim()).filter(Boolean);}
-document.getElementById('diseaseForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('diseaseMessage');msg.textContent='Saving…';const {data:{user}}=await apniSupabase.auth.getUser();if(!user){msg.textContent='Please sign in again.';return;}const slug=document.getElementById('dSlug').value.trim().toLowerCase();const {data:disease,error}=await apniSupabase.from('diseases').insert({slug,category:document.getElementById('dCategory').value,created_by:user.id,status:'draft'}).select().single();if(error){msg.textContent='Could not save disease: '+error.message;return;}const rows=[{disease_id:disease.id,language:'en',name:document.getElementById('dNameEn').value.trim(),what_is:document.getElementById('dWhatEn').value.trim(),symptoms:lines('dSymEn'),risk_factors:lines('dRiskEn'),prevention:lines('dPrevEn'),when_to_see_doctor:document.getElementById('dDoctorEn').value.trim(),review_status:'pending'},{disease_id:disease.id,language:'ur',name:document.getElementById('dNameUr').value.trim(),what_is:document.getElementById('dWhatUr').value.trim(),symptoms:lines('dSymUr'),risk_factors:lines('dRiskUr'),prevention:lines('dPrevUr'),when_to_see_doctor:document.getElementById('dDoctorUr').value.trim(),review_status:'pending'}];const {error:te}=await apniSupabase.from('disease_translations').insert(rows);if(te){msg.textContent='Disease saved, but translations failed: '+te.message+'. Keep as draft and retry.';return;}msg.textContent='Saved as draft. Both translations are pending clinician review.';e.target.reset();});
+let editingDiseaseId=null;
+function safeText(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+async function loadAdminArticles(){
+ const host=document.getElementById('adminArticleList'),msg=document.getElementById('articleListMessage');
+ if(!host)return;host.innerHTML='<p>Loading saved articles…</p>';msg.textContent='';
+ const {data:{user}}=await apniSupabase.auth.getUser();if(!user){host.innerHTML='<p>Please sign in again.</p>';return;}
+ const {data:rows,error}=await apniSupabase.from('diseases').select('id,slug,category,status,created_at').eq('status','draft').order('created_at',{ascending:false});
+ if(error){host.innerHTML='';msg.textContent='Could not load articles: '+error.message;return;}
+ if(!rows?.length){host.innerHTML='<p>No database articles yet. Add your first disease below.</p>';return;}
+ const ids=rows.map(x=>x.id);
+ const {data:translations,error:te}=await apniSupabase.from('disease_translations').select('disease_id,language,name,review_status').in('disease_id',ids);
+ if(te){host.innerHTML='';msg.textContent='Articles loaded, but translation statuses could not be read: '+te.message;return;}
+ host.innerHTML=rows.map(d=>{
+  const en=translations.find(t=>t.disease_id===d.id&&t.language==='en');
+  const ur=translations.find(t=>t.disease_id===d.id&&t.language==='ur');
+  const badge=(t)=>t?.review_status==='clinician_reviewed'?'Clinician reviewed':'Pending review';
+  return `<article style="border:1px solid #dce8e8;border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div style="min-width:190px;flex:1"><strong>${safeText(en?.name||d.slug)}</strong><div dir="rtl" style="margin:3px 0">${safeText(ur?.name||'Urdu translation missing')}</div><small style="color:#60777d">${safeText(d.category)} · ${safeText(d.status)} · EN: ${badge(en)} · UR: ${badge(ur)}</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="navbtn" onclick="editDisease('${d.id}')">Edit draft</button><button type="button" class="navbtn" style="border-color:#c77b72;color:#963b32" onclick="deleteDisease('${d.id}')">Delete</button></div></article>`;
+ }).join('');
+}
+async function editDisease(id){
+ const msg=document.getElementById('diseaseMessage');msg.textContent='Loading article…';
+ const {data:d,error}=await apniSupabase.from('diseases').select('*').eq('id',id).single();
+ if(error){msg.textContent='Could not load disease: '+error.message;return;}
+ const {data:ts,error:te}=await apniSupabase.from('disease_translations').select('*').eq('disease_id',id);
+ if(te){msg.textContent='Could not load translations: '+te.message;return;}
+ const en=ts.find(t=>t.language==='en'),ur=ts.find(t=>t.language==='ur');
+ const set=(field,value)=>document.getElementById(field).value=value??'';
+ set('dNameEn',en?.name);set('dNameUr',ur?.name);set('dSlug',d.slug);set('dCategory',d.category);
+ set('dWhatEn',en?.what_is);set('dWhatUr',ur?.what_is);set('dSymEn',(en?.symptoms||[]).join('\n'));set('dSymUr',(ur?.symptoms||[]).join('\n'));
+ set('dRiskEn',(en?.risk_factors||[]).join('\n'));set('dRiskUr',(ur?.risk_factors||[]).join('\n'));set('dPrevEn',(en?.prevention||[]).join('\n'));set('dPrevUr',(ur?.prevention||[]).join('\n'));
+ set('dDoctorEn',en?.when_to_see_doctor);set('dDoctorUr',ur?.when_to_see_doctor);
+ editingDiseaseId=id;document.getElementById('diseaseFormHeading').textContent='✏️ Edit disease draft';document.getElementById('editModeNote').style.display='block';document.getElementById('saveDiseaseButton').textContent='Save changes as draft';document.getElementById('cancelEditButton').style.display='inline-block';msg.textContent='Editing '+(en?.name||d.slug)+'.';document.getElementById('diseaseForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cancelDiseaseEdit(){editingDiseaseId=null;document.getElementById('diseaseForm').reset();document.getElementById('diseaseFormHeading').textContent='➕ Add a disease';document.getElementById('editModeNote').style.display='none';document.getElementById('saveDiseaseButton').textContent='Save disease as draft';document.getElementById('cancelEditButton').style.display='none';document.getElementById('diseaseMessage').textContent='Editing cancelled.';}
+async function deleteDisease(id){
+ if(!confirm('Delete this draft article and its translations? This cannot be undone.'))return;
+ const msg=document.getElementById('articleListMessage');msg.textContent='Deleting…';
+ const {error}=await apniSupabase.from('diseases').delete().eq('id',id);
+ if(error){msg.textContent='Could not delete article: '+error.message;return;}
+ if(editingDiseaseId===id)cancelDiseaseEdit();msg.textContent='Draft article deleted.';await loadAdminArticles();
+}
+document.getElementById('diseaseForm').addEventListener('submit',async e=>{
+ e.preventDefault();const msg=document.getElementById('diseaseMessage');msg.textContent='Saving…';
+ const {data:{user}}=await apniSupabase.auth.getUser();if(!user){msg.textContent='Please sign in again.';return;}
+ const slug=document.getElementById('dSlug').value.trim().toLowerCase();
+ const translations=[
+  {language:'en',name:document.getElementById('dNameEn').value.trim(),what_is:document.getElementById('dWhatEn').value.trim(),symptoms:lines('dSymEn'),risk_factors:lines('dRiskEn'),prevention:lines('dPrevEn'),when_to_see_doctor:document.getElementById('dDoctorEn').value.trim()},
+  {language:'ur',name:document.getElementById('dNameUr').value.trim(),what_is:document.getElementById('dWhatUr').value.trim(),symptoms:lines('dSymUr'),risk_factors:lines('dRiskUr'),prevention:lines('dPrevUr'),when_to_see_doctor:document.getElementById('dDoctorUr').value.trim()}
+ ];
+ if(editingDiseaseId){
+  const {error}=await apniSupabase.from('diseases').update({slug,category:document.getElementById('dCategory').value,status:'draft'}).eq('id',editingDiseaseId);
+  if(error){msg.textContent='Could not update disease: '+error.message;return;}
+  for(const t of translations){const {error:te}=await apniSupabase.from('disease_translations').update({...t,review_status:'pending',reviewed_by:null,reviewed_at:null}).eq('disease_id',editingDiseaseId).eq('language',t.language);if(te){msg.textContent='Disease updated, but '+t.language+' translation failed: '+te.message;return;}}
+  msg.textContent='Changes saved as draft. Both translations are pending clinical review.';
+ }else{
+  const {data:disease,error}=await apniSupabase.from('diseases').insert({slug,category:document.getElementById('dCategory').value,created_by:user.id,status:'draft'}).select().single();
+  if(error){msg.textContent='Could not save disease: '+error.message;return;}
+  const rows=translations.map(t=>({...t,disease_id:disease.id,review_status:'pending'}));
+  const {error:te}=await apniSupabase.from('disease_translations').insert(rows);
+  if(te){msg.textContent='Disease saved, but translations failed: '+te.message+'. Keep as draft and retry.';return;}
+  msg.textContent='Saved as draft. Both translations are pending clinician review.';
+ }
+ cancelDiseaseEdit();await loadAdminArticles();
+});
 document.getElementById('alertForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('alertMessage');msg.textContent='Saving…';const {data:{user}}=await apniSupabase.auth.getUser();if(!user){msg.textContent='Please sign in again.';return;}const verified=document.getElementById('aVerified').checked;const sd=document.getElementById('aDate').value,ex=document.getElementById('aExpiry').value;const {error}=await apniSupabase.from('health_alerts').insert({title:document.getElementById('aTitle').value.trim(),summary:document.getElementById('aSummary').value.trim(),details:document.getElementById('aDetails').value.trim(),location:document.getElementById('aLocation').value.trim(),source_name:document.getElementById('aSource').value.trim(),source_url:document.getElementById('aUrl').value.trim(),source_published_at:sd?new Date(sd+'T12:00:00').toISOString():null,expires_at:ex?new Date(ex+'T23:59:59').toISOString():null,verification_status:verified?'verified':'unverified',verified_by:verified?user.id:null,verified_at:verified?new Date().toISOString():null,status:'draft',created_by:user.id});if(error){msg.textContent='Could not save alert: '+error.message;return;}msg.textContent='Alert saved as draft. It is not visible publicly until separately published.';e.target.reset();});
 // Published articles are loaded only when both language versions have clinician-reviewed status.
 async function loadDatabaseDiseases(){try{const {data:rows,error}=await apniSupabase.from('diseases').select('id,slug,category').eq('status','published');if(error||!rows?.length)return;const ids=rows.map(x=>x.id);const {data:ts,error:te}=await apniSupabase.from('disease_translations').select('*').in('disease_id',ids).eq('review_status','clinician_reviewed');if(te||!ts)return;rows.forEach(d=>{const en=ts.find(t=>t.disease_id===d.id&&t.language==='en'),ur=ts.find(t=>t.disease_id===d.id&&t.language==='ur');if(!en||!ur||diseases.some(x=>x.id===d.slug))return;diseases.push({id:d.slug,name:en.name,urdu:ur.name,cat:d.category,icon:'🩺',what:en.what_is,whatU:ur.what_is,sym:en.symptoms||[],symU:ur.symptoms||[],risk:en.risk_factors||[],riskU:ur.risk_factors||[],prevent:en.prevention||[],preventU:ur.prevention||[],doctor:en.when_to_see_doctor||'',doctorU:ur.when_to_see_doctor||''});});render();}catch(err){console.warn('Database articles unavailable',err);}}
