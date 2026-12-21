@@ -88,6 +88,7 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
    <label>English risk factors (one per line)<textarea id="dRiskEn" rows="3" class="admin-input"></textarea></label><label>Urdu risk factors (one per line)<textarea id="dRiskUr" dir="rtl" rows="3" class="admin-input"></textarea></label>
    <label>English prevention (one per line)<textarea id="dPrevEn" rows="3" class="admin-input"></textarea></label><label>Urdu prevention (one per line)<textarea id="dPrevUr" dir="rtl" rows="3" class="admin-input"></textarea></label>
    <label>When to see a doctor (English)<textarea id="dDoctorEn" rows="3" class="admin-input"></textarea></label><label>ڈاکٹر سے کب رجوع کریں؟ (Urdu)<textarea id="dDoctorUr" dir="rtl" rows="3" class="admin-input"></textarea></label>
+   <div style="border-top:1px solid #e0eaea;margin-top:8px;padding-top:12px"><h4 style="margin:0 0 5px">📚 Medical references (shared by both languages)</h4><p style="margin:0 0 8px;color:#63777d;font-size:.9rem">Add one source per line using: Organisation | Title | Official URL | Publication/update date (YYYY-MM-DD) | Last checked (YYYY-MM-DD). Use HTTPS links. These references are stored with both translations.</p><label>References<textarea id="dReferences" rows="5" class="admin-input" placeholder="World Health Organization | Dengue and severe dengue | https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue | 2025-04-21 | 2026-12-21"></textarea></label></div>
    <button class="btn" id="saveDiseaseButton" type="submit">Save disease as draft</button><button class="navbtn" id="cancelEditButton" type="button" style="display:none" onclick="cancelDiseaseEdit()">Cancel editing</button><p id="diseaseMessage" role="status" style="margin:0"></p>
   </form></div>
   <div class="info-card"><h3>📢 Add an outbreak / health alert</h3><form id="alertForm" style="display:grid;gap:10px">
@@ -162,6 +163,29 @@ async function loadAdminArticles(){
   return `<article style="border:1px solid #dce8e8;border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div style="min-width:190px;flex:1"><strong>${safeText(en?.name||d.slug)}</strong><div dir="rtl" style="margin:3px 0">${safeText(ur?.name||'Urdu translation missing')}</div><small style="color:#60777d">${safeText(d.category)} · ${safeText(d.status)} · EN: ${badge(en)} · UR: ${badge(ur)}</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="navbtn" onclick="editDisease('${d.id}')">Edit draft</button><button type="button" class="navbtn" style="border-color:#c77b72;color:#963b32" onclick="deleteDisease('${d.id}')">Delete</button></div></article>`;
  }).join('');
 }
+function formatReferences(items){
+ if(!Array.isArray(items))return '';
+ return items.map(r=>[r.organization||'',r.title||'',r.url||'',r.publication_date||'',r.last_checked||''].join(' | ')).join('\n');
+}
+function parseReferences(){
+ const raw=document.getElementById('dReferences').value.trim();
+ if(!raw)return [];
+ const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const refs=[];
+ for(let i=0;i<lines.length;i++){
+  const parts=lines[i].split('|').map(x=>x.trim());
+  if(parts.length<3||parts.length>5)throw new Error('Reference line '+(i+1)+': use Organisation | Title | HTTPS URL | publication date | last checked date.');
+  const [organization,title,url,publication_date='',last_checked='']=parts;
+  if(!organization||!title||!url)throw new Error('Reference line '+(i+1)+': organisation, title and URL are required.');
+  let parsed;try{parsed=new URL(url);}catch(_){throw new Error('Reference line '+(i+1)+': URL is invalid.');}
+  if(parsed.protocol!=='https:')throw new Error('Reference line '+(i+1)+': use an HTTPS source URL.');
+  for(const [label,date] of [['publication/update date',publication_date],['last checked date',last_checked]]){
+   if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error('Reference line '+(i+1)+': '+label+' must use YYYY-MM-DD.');
+  }
+  refs.push({organization,title,url:parsed.href,publication_date:publication_date||null,last_checked:last_checked||null});
+ }
+ return refs;
+}
 async function editDisease(id){
  const msg=document.getElementById('diseaseMessage');msg.textContent='Loading article…';
  const {data:d,error}=await apniSupabase.from('diseases').select('*').eq('id',id).single();
@@ -173,7 +197,7 @@ async function editDisease(id){
  set('dNameEn',en?.name);set('dNameUr',ur?.name);set('dSlug',d.slug);set('dCategory',d.category);
  set('dWhatEn',en?.what_is);set('dWhatUr',ur?.what_is);set('dSymEn',(en?.symptoms||[]).join('\n'));set('dSymUr',(ur?.symptoms||[]).join('\n'));
  set('dRiskEn',(en?.risk_factors||[]).join('\n'));set('dRiskUr',(ur?.risk_factors||[]).join('\n'));set('dPrevEn',(en?.prevention||[]).join('\n'));set('dPrevUr',(ur?.prevention||[]).join('\n'));
- set('dDoctorEn',en?.when_to_see_doctor);set('dDoctorUr',ur?.when_to_see_doctor);
+ set('dDoctorEn',en?.when_to_see_doctor);set('dDoctorUr',ur?.when_to_see_doctor);set('dReferences',formatReferences(en?.references_list||ur?.references_list||[]));
  editingDiseaseId=id;document.getElementById('diseaseFormHeading').textContent='✏️ Edit disease draft';document.getElementById('editModeNote').style.display='block';document.getElementById('saveDiseaseButton').textContent='Save changes as draft';document.getElementById('cancelEditButton').style.display='inline-block';msg.textContent='Editing '+(en?.name||d.slug)+'.';document.getElementById('diseaseForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function cancelDiseaseEdit(){editingDiseaseId=null;document.getElementById('diseaseForm').reset();document.getElementById('diseaseFormHeading').textContent='➕ Add a disease';document.getElementById('editModeNote').style.display='none';document.getElementById('saveDiseaseButton').textContent='Save disease as draft';document.getElementById('cancelEditButton').style.display='none';document.getElementById('diseaseMessage').textContent='Editing cancelled.';}
@@ -188,9 +212,10 @@ document.getElementById('diseaseForm').addEventListener('submit',async e=>{
  e.preventDefault();const msg=document.getElementById('diseaseMessage');msg.textContent='Saving…';
  const {data:{user}}=await apniSupabase.auth.getUser();if(!user){msg.textContent='Please sign in again.';return;}
  const slug=document.getElementById('dSlug').value.trim().toLowerCase();
+ let referenceItems;try{referenceItems=parseReferences();}catch(err){msg.textContent=err.message;return;}
  const translations=[
-  {language:'en',name:document.getElementById('dNameEn').value.trim(),what_is:document.getElementById('dWhatEn').value.trim(),symptoms:lines('dSymEn'),risk_factors:lines('dRiskEn'),prevention:lines('dPrevEn'),when_to_see_doctor:document.getElementById('dDoctorEn').value.trim()},
-  {language:'ur',name:document.getElementById('dNameUr').value.trim(),what_is:document.getElementById('dWhatUr').value.trim(),symptoms:lines('dSymUr'),risk_factors:lines('dRiskUr'),prevention:lines('dPrevUr'),when_to_see_doctor:document.getElementById('dDoctorUr').value.trim()}
+  {language:'en',name:document.getElementById('dNameEn').value.trim(),what_is:document.getElementById('dWhatEn').value.trim(),symptoms:lines('dSymEn'),risk_factors:lines('dRiskEn'),prevention:lines('dPrevEn'),when_to_see_doctor:document.getElementById('dDoctorEn').value.trim(),references_list:referenceItems},
+  {language:'ur',name:document.getElementById('dNameUr').value.trim(),what_is:document.getElementById('dWhatUr').value.trim(),symptoms:lines('dSymUr'),risk_factors:lines('dRiskUr'),prevention:lines('dPrevUr'),when_to_see_doctor:document.getElementById('dDoctorUr').value.trim(),references_list:referenceItems}
  ];
  if(editingDiseaseId){
   const {error}=await apniSupabase.from('diseases').update({slug,category:document.getElementById('dCategory').value,status:'draft'}).eq('id',editingDiseaseId);
