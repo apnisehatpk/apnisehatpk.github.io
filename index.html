@@ -79,6 +79,15 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
   <p id="articleListMessage" role="status" style="margin:12px 0 0"></p>
   <div id="adminArticleList" style="display:grid;gap:10px;margin-top:12px"><p style="color:#63777d">Sign in to load your articles.</p></div>
  </div>
+ <div class="info-card" style="margin-bottom:16px">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+   <div><h3 style="margin:0">🩺 General Physician Review Preparation</h3><p style="margin:5px 0 0;color:#63777d">Prepare a printable handover pack for your future MBBS-qualified general physician reviewer.</p></div>
+   <span class="tag" style="background:#fff4df;color:#815500">Reviewer access disabled</span>
+  </div>
+  <p style="margin:10px 0;color:#526a70">This tool creates an offline review document from the article currently open in the editor. It does not grant reviewer access, record an approval, or publish content.</p>
+  <button class="navbtn" type="button" onclick="downloadGPReviewPack()">📄 Prepare GP review pack</button>
+  <p id="gpPackMessage" role="status" style="margin:8px 0 0;color:#63777d"></p>
+ </div>
  <div class="detail-grid">
   <div class="info-card"><h3 id="diseaseFormHeading">➕ Add a disease</h3><p id="editModeNote" style="display:none;color:#63777d">Editing an existing draft. Saving keeps it unpublished and returns both translations to pending review.</p><form id="diseaseForm" style="display:grid;gap:10px">
    <label>English disease name<input id="dNameEn" required class="admin-input"></label><label>Urdu disease name<input id="dNameUr" required dir="rtl" class="admin-input"></label><label>URL slug<input id="dSlug" required pattern="[a-z0-9-]+" placeholder="e.g. dengue" class="admin-input"></label>
@@ -102,7 +111,7 @@ footer{background:#123b4d;color:#e7f3f3;padding:32px 0}.footer-grid{display:flex
 </section>
 <style>.admin-input{display:block;width:100%;;padding:10px;border:1px solid #d6e3e5;border-radius:9px;margin-top:5px;font:inherit}.admin-input:focus{outline:2px solid #b5ddd6;border-color:#087f73}</style>
 
-<footer><div class="wrap"><div class="footer-grid"><div><strong style="font-size:1.2rem">APNI SEHAT · اپنی صحت</strong><p>Simple, accessible health education for healthier communities across Pakistan.</p></div><div><strong>Remember</strong><p>Information on this website is educational and is not a substitute for professional medical advice, diagnosis or treatment.</p></div></div><div class="disclaimer">© 2026 Apni Sehat. Version 5 educational prototype. Content is a starting point and must be reviewed and updated by qualified healthcare professionals before public launch.</div></div></footer>
+<footer><div class="wrap"><div class="footer-grid"><div><strong style="font-size:1.2rem">APNI SEHAT · اپنی صحت</strong><p>Simple, accessible health education for healthier communities across Pakistan.</p></div><div><strong>Remember</strong><p>Information on this website is educational and is not a substitute for professional medical advice, diagnosis or treatment.</p></div></div><div class="disclaimer">© 2026 Apni Sehat. Version 6 educational prototype. Content is a starting point and must be reviewed and updated by qualified healthcare professionals before public launch.</div></div></footer>
 <script>
 const diseases = [
 {id:"dengue",name:"Dengue",urdu:"ڈینگی",cat:"Mosquito-borne",icon:"🦟",what:"Dengue is a viral infection spread by infected Aedes mosquitoes. It can range from a mild fever to a serious illness.",whatU:"ڈینگی ایک وائرل انفیکشن ہے جو متاثرہ ایڈیز مچھر کے کاٹنے سے پھیلتا ہے۔ یہ ہلکے بخار سے لے کر شدید بیماری تک ہو سکتا ہے۔",sym:["Fever","Severe headache or pain behind the eyes","Muscle and joint pain","Nausea, vomiting or rash"],symU:["بخار","شدید سر درد یا آنکھوں کے پیچھے درد","پٹھوں اور جوڑوں میں درد","متلی، قے یا جلد پر دانے"],risk:["Living in or travelling to an area with dengue transmission","Mosquito bites, especially where Aedes mosquitoes breed"],riskU:["ایسے علاقے میں رہنا یا سفر کرنا جہاں ڈینگی پھیل رہا ہو","مچھروں کا کاٹنا، خصوصاً جہاں ایڈیز مچھر افزائش کرتے ہوں"],prevent:["Remove standing water and cover water containers","Use mosquito repellent, screens and suitable clothing"],preventU:["کھڑا پانی ختم کریں اور پانی کے برتن ڈھانپیں","مچھر بھگانے والی دوا، جالی اور مناسب لباس استعمال کریں"],doctor:"Seek medical assessment for suspected dengue. Severe abdominal pain, persistent vomiting, bleeding, breathing difficulty, marked weakness or drowsiness need urgent care. Warning signs may begin as fever settles.",doctorU:"ڈینگی کا شبہ ہو تو طبی معائنہ کروائیں۔ پیٹ میں شدید درد، مسلسل قے، خون آنا، سانس میں دشواری یا غیر معمولی غنودگی فوری طبی امداد کی علامات ہیں۔ بخار اترتے وقت بھی خطرے کی علامات ظاہر ہو سکتی ہیں۔"},
@@ -213,6 +222,30 @@ function runQualityCheck(){
  document.getElementById('qualitySummary').textContent=`${passed} of ${checks.length} completeness checks passed. This is not a clinical approval.`;
  document.getElementById('qualityItems').innerHTML=checks.map(([label,ok])=>`<li style="margin:5px 0;color:${ok?'#176b4b':'#9b342b'}">${ok?'✓':'○'} ${safeText(label)} — ${ok?'Present':'Needs attention'}</li>`).join('')+(refError?`<li style="color:#9b342b">Reference issue: ${safeText(refError)}</li>`:'');
  panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function downloadGPReviewPack(){
+ const message=document.getElementById('gpPackMessage');
+ try{
+  const refs=parseReferences();
+  const enName=fieldValue('dNameEn'),urName=fieldValue('dNameUr'),slug=fieldValue('dSlug');
+  if(!enName||!urName||!slug){message.textContent='Open and load an article in the editor before preparing its review pack.';return;}
+  const section=(heading,en,ur)=>`<section><h2>${safeText(heading)}</h2><h3>English</h3><p>${safeText(en||'Not provided')}</p><h3 dir="rtl">اردو</h3><p dir="rtl" class="urdu">${safeText(ur||'معلومات فراہم نہیں کی گئیں')}</p></section>`;
+  const list=(heading,enId,urId)=>section(heading,previewList(enId).join('\n• '),previewList(urId).join('\n• '));
+  const refRows=refs.length?refs.map((r,i)=>`<li><strong>${safeText(r.organization)}</strong> — ${safeText(r.title)}<br><a href="${safeText(r.url)}">${safeText(r.url)}</a><br><small>Publication/update date: ${safeText(r.publication_date||'Not supplied')} · Last checked: ${safeText(r.last_checked||'Not supplied')}</small></li>`).join(''):'<li>No references supplied.</li>';
+  const checklist=[
+   'Confirm the medical information is accurate and consistent with current Pakistani guidance.',
+   'Check dengue symptoms, disease course and differential diagnosis statements.',
+   'Check all warning signs and emergency advice, including the period when fever settles.',
+   'Check medication safety, contraindications and advice against unsafe self-medication.',
+   'Check advice on hydration, monitoring, follow-up and when to seek urgent care.',
+   'Check prevention advice is practical and accurate for households in Pakistan.',
+   'Check the Urdu translation preserves the meaning and urgency of the English content.',
+   'Open and verify each reference; record whether it is current and relevant.',
+   'Identify any statements that need a specialist review or local guideline citation.'
+  ];
+  const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Apni Sehat — General Physician Review Pack</title><style>body{font-family:Arial,sans-serif;line-height:1.55;color:#17343a;max-width:900px;margin:32px auto;padding:0 22px}h1,h2{color:#075f5b}section,.card{border:1px solid #d7e4e4;border-radius:10px;padding:16px;margin:14px 0}h2{font-size:1.2rem;border-bottom:1px solid #d7e4e4;padding-bottom:6px}.urdu{font-family:Arial,sans-serif;text-align:right;direction:rtl;font-size:1.08rem}.meta{background:#eef6f5;padding:12px;border-radius:8px}.notice{background:#fff4df;padding:12px;border-radius:8px}.line{display:block;border-bottom:1px solid #9aa;padding:8px 0;min-height:22px}.tick{margin:10px 0}small{color:#526a70}@media print{body{margin:0;max-width:none}.no-print{display:none}section,.card{break-inside:avoid}}</style></head><body><h1>Apni Sehat | اپنی صحت</h1><h2>General Physician Clinical Review Pack</h2><div class="notice"><strong>Confidential draft for clinical review.</strong> This document is not evidence of approval and is not for public distribution. Reviewer access on the website is currently disabled. Do not sign or mark this document approved unless you are the appointed qualified reviewer.</div><div class="meta"><strong>Article:</strong> ${safeText(enName)} | ${safeText(urName)}<br><strong>Slug:</strong> ${safeText(slug)}<br><strong>Category:</strong> ${safeText(fieldValue('dCategory'))}<br><strong>Prepared:</strong> ${new Date().toISOString().slice(0,10)}<br><strong>Review status:</strong> Pending clinician review</div>${section('Overview',fieldValue('dWhatEn'),fieldValue('dWhatUr'))}${list('Symptoms | علامات','dSymEn','dSymUr')}${list('Risk factors | خطرے کے عوامل','dRiskEn','dRiskUr')}${list('Prevention | بچاؤ','dPrevEn','dPrevUr')}${section('When to see a doctor | ڈاکٹر سے کب رجوع کریں؟',fieldValue('dDoctorEn'),fieldValue('dDoctorUr'))}<section><h2>References supplied</h2><ol>${refRows}</ol></section><section><h2>General Physician Review Checklist</h2>${checklist.map(x=>`<div class="tick">☐ ${safeText(x)}</div>`).join('')}<p><strong>Reviewer comments / required corrections</strong></p><div class="line"></div><div class="line"></div><div class="line"></div><p><strong>Review outcome (select one):</strong> ☐ Changes requested &nbsp; ☐ Approved for admin publication decision</p><p><strong>Reviewer full name:</strong> __________________________________________</p><p><strong>Qualification / registration details:</strong> ______________________________</p><p><strong>Review date:</strong> __________________ &nbsp; <strong>Signature:</strong> __________________</p></section><p><small>Approval in this paper handover pack does not change the website database. The authorised platform workflow must be enabled and used separately. Any specialist-level claims should be referred to an appropriate specialist.</small></p><button class="no-print" onclick="window.print()">Print this review pack</button></body></html>`;
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(slug||'article')+'-gp-clinical-review-pack.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);message.textContent='Review pack prepared. Open the downloaded HTML file to review or print it. It has not been submitted or approved.';
+ }catch(err){message.textContent='Could not prepare review pack: '+err.message;}
 }
 async function editDisease(id){
  const msg=document.getElementById('diseaseMessage');msg.textContent='Loading article…';
